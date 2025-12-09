@@ -15,7 +15,7 @@ add_executable(mjpeg_camera_feed_publisher src/mjpeg_camera_feed_publisher.cpp)
 ament_target_dependencies(mjpeg_camera_feed_publisher rclcpp sensor_msgs)
 
 install(TARGETS
-  mjpeg_publisher
+  mjpeg_camera_feed_publisher
   DESTINATION lib/${PROJECT_NAME})
 
 
