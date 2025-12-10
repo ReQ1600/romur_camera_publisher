@@ -34,13 +34,17 @@ class MjpegCameraFeedPublisher : public rclcpp::Node
             "camera/image/compressed", 10);
 
         camera_fd_ = open(this->get_parameter("camera").as_string().c_str(), O_RDWR);
-        if (camera_fd_ < 0)
+        while (camera_fd_ < 0 && rclcpp::ok())
         {
             RCLCPP_ERROR(this->get_logger(),
-                         "Cannot open %s",
+                         "Cannot open %s. Retrying in 1s",
                          this->get_parameter("camera").as_string().c_str());
-            return;
+
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            camera_fd_ = open(this->get_parameter("camera").as_string().c_str(), O_RDWR);
         }
+
+        RCLCPP_INFO(this->get_logger(), "Camera connection succesfully established.");
 
         // camera setup
         v4l2_format format         = {};
