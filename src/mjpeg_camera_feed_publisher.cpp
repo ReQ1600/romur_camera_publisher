@@ -28,12 +28,12 @@ class MjpegCameraFeedPublisher : public rclcpp::Node
         this->declare_parameter<int>("height", 480, desc);
 
         desc.description = "Camera device file";
-        this->declare_parameter<std::string>("camera", "/dev/video2", desc);
+        this->declare_parameter<std::string>("camera", "/dev/video0", desc);
 
         pPublisher_ = this->create_publisher<sensor_msgs::msg::CompressedImage>(
             "camera/image/compressed", 10);
 
-        camera_fd_ = open(this->get_parameter("camera").as_string().c_str(), O_RDONLY);
+        camera_fd_ = open(this->get_parameter("camera").as_string().c_str(), O_RDWR);
         if (camera_fd_ < 0)
         {
             RCLCPP_ERROR(this->get_logger(),
@@ -46,7 +46,7 @@ class MjpegCameraFeedPublisher : public rclcpp::Node
         v4l2_format format         = {};
         format.type                = V4L2_BUF_TYPE_VIDEO_CAPTURE;
         format.fmt.pix.width       = this->get_parameter("width").as_int();
-        format.fmt.pix.height      = this->get_parameter("width").as_int();
+        format.fmt.pix.height      = this->get_parameter("height").as_int();
         format.fmt.pix.pixelformat = V4L2_PIX_FMT_JPEG;
         format.fmt.pix.field       = V4L2_FIELD_NONE;
         if (ioctl(camera_fd_, VIDIOC_S_FMT, &format) < 0)
@@ -97,6 +97,10 @@ class MjpegCameraFeedPublisher : public rclcpp::Node
             }
         }
 
+        v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+        if (ioctl(camera_fd_, VIDIOC_STREAMON, &type) < 0)
+            RCLCPP_ERROR(this->get_logger(), "VIDIOC_STREAMON failed");
+
         rcl_interfaces::msg::IntegerRange range;
         range.from_value = 0;
         range.to_value   = 1000;
@@ -105,7 +109,7 @@ class MjpegCameraFeedPublisher : public rclcpp::Node
 
         this->declare_parameter<int>("fps", 30, desc);
 
-        this->create_wall_timer(
+        pTimer_ = this->create_wall_timer(
             std::chrono::milliseconds(1000 / this->get_parameter("fps").as_int()),
             std::bind(&MjpegCameraFeedPublisher::publishFrame, this));
     };
@@ -138,7 +142,7 @@ class MjpegCameraFeedPublisher : public rclcpp::Node
         buff.type        = V4L2_BUF_TYPE_VIDEO_CAPTURE;
         buff.memory      = V4L2_MEMORY_MMAP;
 
-        if (ioctl(camera_fd_, VIDIOC_DQBUF, &buff))
+        if (ioctl(camera_fd_, VIDIOC_DQBUF, &buff) < 0)
         {
             RCLCPP_WARN(this->get_logger(), "VIDIOC_DQBUF failed");
             return;
@@ -152,7 +156,7 @@ class MjpegCameraFeedPublisher : public rclcpp::Node
 
         pPublisher_->publish(msg);
 
-        if (ioctl(camera_fd_, VIDIOC_QBUF, &buff))
+        if (ioctl(camera_fd_, VIDIOC_QBUF, &buff) < 0)
             RCLCPP_WARN(this->get_logger(), "VIDIOC_QBUF failed");
     }
 };
