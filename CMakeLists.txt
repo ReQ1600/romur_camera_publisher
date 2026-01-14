@@ -10,12 +10,21 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 
-add_executable(mjpeg_camera_feed_publisher src/mjpeg_camera_feed_publisher.cpp)
 
-ament_target_dependencies(mjpeg_camera_feed_publisher rclcpp sensor_msgs)
+add_executable(mjpeg_camera_feed_node
+    src/camera_feed_publisher_node.cpp
+    src/mjpeg_camera_feed_publisher.cpp
+)
+
+target_include_directories(mjpeg_camera_feed_node
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+ament_target_dependencies(mjpeg_camera_feed_node rclcpp sensor_msgs)
 
 install(TARGETS
-  mjpeg_camera_feed_publisher
+  mjpeg_camera_feed_node
   DESTINATION lib/${PROJECT_NAME})
 
 
